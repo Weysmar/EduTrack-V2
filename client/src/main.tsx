@@ -15,6 +15,7 @@ if (typeof URL.parse === 'undefined') {
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.tsx'
+import { AppCrashScreen } from '@/components/AppCrashScreen'
 import './index.css'
 import 'katex/dist/katex.min.css'
 
@@ -49,13 +50,7 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { has
     }
     render() {
         if (this.state.hasError) {
-            return (
-                <div style={{ padding: '20px', color: 'red', textAlign: 'center' }}>
-                    <h1>Something went wrong.</h1>
-                    <pre>{this.state.error?.toString()}</pre>
-                    <button onClick={() => window.location.reload()}>Reload</button>
-                </div>
-            );
+            return <AppCrashScreen error={this.state.error} />;
         }
         return this.props.children;
     }

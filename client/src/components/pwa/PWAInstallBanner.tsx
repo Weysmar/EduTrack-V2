@@ -1,10 +1,16 @@
 import { Download, X, Sparkles } from 'lucide-react'
 import { usePWAInstall } from '@/hooks/usePWAInstall'
+import { useLocation } from 'react-router-dom'
+import { useAuthStore } from '@/store/authStore'
 
 export function PWAInstallBanner() {
     const { isInstallable, isInstalled, isDismissed, promptInstall, dismissBanner } = usePWAInstall()
+    const { isAuthenticated } = useAuthStore()
+    const { pathname } = useLocation()
+    // Not before sign-in (it would sit on the login form on phones) and not during a study or quiz session
+    const isInTask = pathname.includes('/study/')
 
-    if (!isInstallable || isInstalled || isDismissed) {
+    if (!isAuthenticated || isInTask || !isInstallable || isInstalled || isDismissed) {
         return null
     }
 
@@ -49,6 +55,7 @@ export function PWAInstallBanner() {
                     onClick={() => dismissBanner(7)}
                     className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors -mr-1 -mt-1"
                     title="Fermer"
+                    aria-label="Fermer"
                 >
                     <X className="h-4 w-4" />
                 </button>

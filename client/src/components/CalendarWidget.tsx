@@ -183,11 +183,13 @@ export function CalendarWidget() {
     const courses = coursesData?.courses || [];
 
     // Fetch EduTrack study tasks
-    const { data: studyTasks = [], isLoading: isLoadingTasks, refetch: refetchTasks } = useQuery({
+    const { data: studyTasksData, isLoading: isLoadingTasks, refetch: refetchTasks } = useQuery({
         queryKey: ['studyTasks', activeProfile?.id],
         queryFn: () => studyPlanQueries.getTasks(),
         enabled: !!activeProfile
     });
+    // Guard against a non-array response (proxy error page, API change) crashing the whole dashboard
+    const studyTasks: any[] = Array.isArray(studyTasksData) ? studyTasksData : [];
 
     // Mutation to toggle task completion directly from calendar
     const toggleTaskMutation = useMutation({

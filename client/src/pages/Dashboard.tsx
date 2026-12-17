@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Folder, Book, Clock, Zap, FileText, Dumbbell, ArrowRight, Plus, UserCircle, Calendar as CalendarIcon, Sparkles, Flame, PenTool, Network, Link2, BookOpen, AlertTriangle, RefreshCw, History } from 'lucide-react'
+import { Folder, Book, Clock, Zap, FileText, Dumbbell, ArrowRight, Plus, UserCircle, Calendar as CalendarIcon, Sparkles, Flame, PenTool, Network, Link2, BookOpen, AlertTriangle, RefreshCw, History, Loader2 } from 'lucide-react'
 import { useLanguage } from '@/components/language-provider'
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { CreateCourseModal } from '@/components/CreateCourseModal'
@@ -16,6 +16,7 @@ import { apiClient } from '@/lib/api/client'
 import { useTheme } from '@/components/theme-provider'
 import { useRecentItems } from '@/store/recentItemsStore'
 import { useNavT } from '@/components/layout/navI18n'
+import { toast } from 'sonner'
 
 const itemTypeIcon = (type?: string) => {
     switch (type) {
@@ -48,9 +49,18 @@ export function Dashboard() {
     const { minecraftTheme } = useTheme()
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
     const [isRevisionModalOpen, setIsRevisionModalOpen] = useState(false)
-    const { activeProfile } = useProfileStore()
+    const { activeProfile, isLoading: isProfileLoading, loadProfile } = useProfileStore()
     const queryClient = useQueryClient()
     const isLoggingVisit = useRef(false)
+    const hasTriedProfileLoad = useRef(false)
+
+    // No profile in memory: try loading it once, so the screen shows "loading" then a real error, not a profile picker
+    useEffect(() => {
+        if (!activeProfile && !isProfileLoading && !hasTriedProfileLoad.current) {
+            hasTriedProfileLoad.current = true
+            loadProfile()
+        }
+    }, [activeProfile, isProfileLoading, loadProfile])
     const recentItemsRaw = useRecentItems()
 
     // Synchronize latest profile data (including real-time AI Generation count)
@@ -116,7 +126,7 @@ export function Dashboard() {
     }, [language]);
 
     // Calculate Streak from Session Data
-    const { data: sessions = [] } = useQuery({
+    const { data: sessions = [], isError: sessionsError } = useQuery({
         queryKey: ['analytics-sessions', activeProfile?.id],
         queryFn: () => analyticsQueries.getSessions(),
         enabled: !!activeProfile
@@ -230,17 +240,33 @@ export function Dashboard() {
     }, [recentItemsRaw, itemsData, courseById])
 
     if (!activeProfile) {
+        // The profile comes from /auth/me: without it, the load is still running or it failed.
+        if (isProfileLoading) {
+            return (
+                <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3 text-muted-foreground" role="status">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                    <span className="text-sm">{t('common.loading')}</span>
+                </div>
+            )
+        }
         return (
-            <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-6 animate-in fade-in zoom-in-95 duration-500">
-                <div className="bg-primary/10 p-6 rounded-full">
-                    <UserCircle className="h-16 w-16 text-primary" />
+            <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-6 px-4">
+                <div className="bg-destructive/10 p-6 rounded-full">
+                    <UserCircle className="h-16 w-16 text-destructive" />
                 </div>
-                <div className="space-y-2 max-w-md">
-                    <h1 className="text-3xl font-bold">Welcome to EduTrack</h1>
-                    <p className="text-muted-foreground">Please select a profile to access your courses, plans, and analytics.</p>
+                <div className="space-y-2 max-w-md" role="alert">
+                    <h1 className="text-2xl font-bold">{t('dashboard.error.profile.title')}</h1>
+                    <p className="text-muted-foreground">{t('dashboard.error.profile.desc')}</p>
                 </div>
-                <div className="bg-card border rounded-xl p-6 w-full max-w-sm shadow-sm space-y-4">
-                    <div className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Select Profile</div>
+                <button
+                    type="button"
+                    onClick={() => { loadProfile() }}
+                    className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                >
+                    {t('action.retry')}
+                </button>
+                <div className="space-y-2">
+                    <p className="text-sm text-muted-foreground">{t('dashboard.error.profile.switch')}</p>
                     <div className="flex justify-center">
                         <ProfileDropdown />
                     </div>
@@ -305,7 +331,12 @@ export function Dashboard() {
             // A note lives in a course: without any course, start by creating one.
             ...(lastActiveCourseId
                 ? { link: `/edu/course/${lastActiveCourseId}` }
-                : { action: () => setIsCreateModalOpen(true) }),
+                : {
+                    action: () => {
+                        toast.info(t('dashboard.action.noteNeedsCourse'))
+                        setIsCreateModalOpen(true)
+                    }
+                }),
             color: minecraftTheme ? "bg-[#8c501e] hover:bg-[#a45e23] border-[#d4976a]/60 text-white" : "bg-amber-500"
         },
         {
@@ -316,7 +347,7 @@ export function Dashboard() {
         },
         {
             icon: CalendarIcon,
-            label: language === 'fr' ? "Mon Planning" : "My Schedule",
+            label: t('dashboard.action.studyPlan'),
             action: () => setIsRevisionModalOpen(true),
             color: minecraftTheme ? "bg-[#0077b6] hover:bg-[#0096c7] border-[#90e0ef]/60 text-white" : "bg-emerald-500"
         },
@@ -372,6 +403,8 @@ export function Dashboard() {
                 <div className="relative z-10 p-4 sm:p-6 md:p-8 lg:p-10 flex flex-col gap-4 sm:gap-6 min-w-0 max-w-full">
                     <div className="space-y-3 md:space-y-4 max-w-2xl">
                         <div className="flex flex-wrap items-center gap-2">
+                            {/* A failed load is not a broken streak: hide the pill rather than show "0 jour de série" */}
+                            {!sessionsError && (
                             <span className={cn(
                                 "text-xs md:text-sm font-medium uppercase tracking-wider flex items-center gap-1.5 transition-all select-none",
                                 minecraftTheme
@@ -384,6 +417,7 @@ export function Dashboard() {
                                 </span>
                                 <span className="sm:hidden">{streakDays}{language === 'fr' ? 'j' : 'd'}</span>
                             </span>
+                            )}
 
                         </div>
 

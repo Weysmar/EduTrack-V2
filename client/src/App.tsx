@@ -9,6 +9,7 @@ import { RouteErrorPage } from "@/components/RouteErrorPage"
 import { RequireAuth } from '@/components/RequireAuth'
 import { LanguageProvider } from "@/components/language-provider"
 import { Toaster } from "sonner"
+import { MotionConfig } from 'framer-motion'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 
 // Custom lazy loader that auto-reloads once on error (crucial for Dokploy deployment asset updates)
@@ -308,7 +309,10 @@ function App() {
         <QueryClientProvider client={queryClient}>
             <LanguageProvider defaultLanguage="fr" storageKey="vite-ui-language">
                 <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
-                    <RouterProvider router={router} />
+                    {/* Honour the OS "reduce motion" setting in every framer-motion animation */}
+                    <MotionConfig reducedMotion="user">
+                        <RouterProvider router={router} />
+                    </MotionConfig>
                     <ThemedToaster />
                 </ThemeProvider>
             </LanguageProvider>

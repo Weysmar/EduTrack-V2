@@ -24,8 +24,17 @@ export function LandingPage() {
             borderColor: ["rgba(0,0,0,0)", "rgba(59, 130, 246, 0.5)", "rgba(0,0,0,0)"],
             transition: { duration: 0.6, ease: "easeInOut" }
         });
-        // Optional: Focus the email input if possible, but visual cue is often enough
-        document.getElementById('email')?.focus();
+        // Bring the login card into view (below the fold on phones), then focus the email field.
+        // Scroll the window only: scrollIntoView would also scroll the overflow-hidden hero and hide its top.
+        const card = document.getElementById('auth-section');
+        if (card) {
+            const rect = card.getBoundingClientRect();
+            if (rect.top < 64 || rect.bottom > window.innerHeight) {
+                const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                window.scrollTo({ top: window.scrollY + rect.top - 80, behavior: reduceMotion ? 'auto' : 'smooth' });
+            }
+        }
+        document.getElementById('auth-email')?.focus({ preventScroll: true });
     };
 
     if (isAuthenticated) {
@@ -57,7 +66,8 @@ export function LandingPage() {
             <main className="flex-1">
                 <section className="relative pt-20 pb-16 md:pt-32 md:pb-32 overflow-hidden">
                     {/* Background Gradients */}
-                    <div className="absolute inset-0 z-0">
+                    {/* overflow-hidden here: the blobs overhang the section, and focusing a field made the browser scroll the hidden overflow sideways */}
+                    <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none" aria-hidden="true">
                         <div className="absolute top-[-10%] right-[-5%] w-[500px] h-[500px] bg-purple-500/10 rounded-full blur-[100px]" />
                         <div className="absolute bottom-[-10%] left-[-5%] w-[500px] h-[500px] bg-blue-500/10 rounded-full blur-[100px]" />
                     </div>
@@ -70,13 +80,13 @@ export function LandingPage() {
                             transition={{ duration: 0.5 }}
                         >
                             <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight mb-6 leading-tight">
-                                Une Suite Complète pour <br />
+                                Une suite complète pour <br />
                                 <span className="bg-clip-text text-transparent bg-gradient-to-r from-primary to-violet-500 dark:from-blue-400 dark:to-purple-400">
-                                    Vos Études & Vos Finances
+                                    vos études et vos finances
                                 </span>
                             </h1>
                             <p className="text-lg text-muted-foreground mb-8 text-pretty">
-                                Centralisez tout : Cours, Révisions, Flashcards et Gestion financière dans un Hub unique et sécurisé.
+                                Centralisez tout : cours, révisions, flashcards et gestion financière, dans un hub unique et sécurisé.
                                 Boosté par l'IA pour vous faire gagner du temps.
                             </p>
 
@@ -87,7 +97,7 @@ export function LandingPage() {
                                     </div>
                                     <div>
                                         <p className="text-foreground">EduTrack</p>
-                                        <p className="text-muted-foreground">Intelligence Éducative</p>
+                                        <p className="text-muted-foreground">Intelligence éducative</p>
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-4 text-sm font-medium">
@@ -96,7 +106,7 @@ export function LandingPage() {
                                     </div>
                                     <div>
                                         <p className="text-foreground">FinanceTrack</p>
-                                        <p className="text-muted-foreground">Gestion Budgétaire Privée</p>
+                                        <p className="text-muted-foreground">Gestion budgétaire privée</p>
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-4 text-sm font-medium">
@@ -105,7 +115,7 @@ export function LandingPage() {
                                     </div>
                                     <div>
                                         <p className="text-foreground">Cloud Sync</p>
-                                        <p className="text-muted-foreground">Données sécurisées & accessibles partout</p>
+                                        <p className="text-muted-foreground">Données sécurisées et accessibles partout</p>
                                     </div>
                                 </div>
                             </div>

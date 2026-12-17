@@ -1,9 +1,10 @@
 import { Plus, FolderPlus, Settings, PanelLeftClose, PanelLeftOpen, LayoutGrid, Map as MapIcon, Folder } from 'lucide-react'
 import { toast } from "sonner"
 import { Link, NavLink } from 'react-router-dom'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { courseQueries, folderQueries } from '@/lib/api/queries'
 import { CreateCourseModal } from '@/components/CreateCourseModal'
+import { CreateFolderModal } from '@/components/CreateFolderModal'
 import { useState } from 'react'
 import { useLanguage } from '@/components/language-provider'
 import { FolderTree } from '@/components/FolderTree'
@@ -26,7 +27,6 @@ export function EduSidebar({ onOpenKnowledgeMap }: EduSidebarProps) {
     const { t } = useLanguage()
     const tr = useNavT()
     const { minecraftTheme } = useTheme()
-    const queryClient = useQueryClient()
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
     const isCollapsed = useUIStore(state => state.isCollapsed)
     const toggleCollapse = useUIStore(state => state.toggleCollapse)
@@ -35,6 +35,7 @@ export function EduSidebar({ onOpenKnowledgeMap }: EduSidebarProps) {
     // The collapsed (icons only) mode only exists on desktop: the mobile drawer always shows labels.
     const isDesktop = useMediaQuery('(min-width: 1024px)')
     const collapsed = isCollapsed && isDesktop
+    const [isCreateFolderOpen, setIsCreateFolderOpen] = useState(false)
 
     const logoSrc = minecraftTheme ? '/logo-mc.svg' : '/logo.svg'
 
@@ -52,27 +53,9 @@ export function EduSidebar({ onOpenKnowledgeMap }: EduSidebarProps) {
         enabled: !!activeProfile
     })
 
-    const createFolderMutation = useMutation({
-        mutationFn: folderQueries.create,
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['folders'] })
-            toast.success(t('folder.create.success') || "Folder created")
-        },
-        onError: () => {
-            toast.error(t('folder.create.error') || "Failed to create folder")
-        }
-    })
-
-    const handleCreateFolder = async () => {
+    const handleCreateFolder = () => {
         if (!activeProfile) return toast.error(t('nav.selectProfile'))
-
-        const name = prompt(t('folder.create.prompt') || "Folder Name:")
-        if (name) {
-            createFolderMutation.mutate({
-                name,
-                profileId: activeProfile.id
-            })
-        }
+        setIsCreateFolderOpen(true)
     }
 
     const handleOpenMap = () => {
@@ -259,6 +242,13 @@ export function EduSidebar({ onOpenKnowledgeMap }: EduSidebarProps) {
             </div>
 
             <CreateCourseModal isOpen={isCreateModalOpen} onClose={() => setIsCreateModalOpen(false)} />
+            {activeProfile && (
+                <CreateFolderModal
+                    isOpen={isCreateFolderOpen}
+                    onClose={() => setIsCreateFolderOpen(false)}
+                    profileId={activeProfile.id}
+                />
+            )}
         </div>
     )
 }

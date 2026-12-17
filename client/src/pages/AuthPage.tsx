@@ -32,7 +32,13 @@ export function AuthPage({ isEmbedded = false }: AuthPageProps) {
             await login(email, password);
             navigate('/hub'); // Navigate to Hub after login
         } catch (err: any) {
-            setError(err.message || t('auth.error.default'));
+            // Say what went wrong in the user's language, not axios' "Request failed with status code 400"
+            const status = err?.response?.status;
+            if (status === 400 || status === 401) setError(t('auth.error.credentials'));
+            else if (status === 403) setError(err.response?.data?.message || t('auth.error.default'));
+            else if (status === 429) setError(t('auth.error.tooMany'));
+            else if (!err?.response) setError(t('auth.error.network'));
+            else setError(t('auth.error.server'));
         } finally {
             setIsLoading(false);
         }
@@ -50,24 +56,25 @@ export function AuthPage({ isEmbedded = false }: AuthPageProps) {
     return (
         <Container className={containerClasses}>
             <div className={cardClasses}>
-                <div className="text-center">
-                    {!isEmbedded && (
+                {/* Embedded in the landing card, which already has its own heading */}
+                {!isEmbedded && (
+                    <div className="text-center">
                         <div className="flex justify-center mb-6">
                             <div className="flex items-center gap-3">
                                 <img src={logoSrc} alt="EduTrack Logo" className="h-10 w-10 object-contain" />
                                 <span className="font-bold text-2xl tracking-tight text-foreground">EduTrack</span>
                             </div>
                         </div>
-                    )}
-                    <h2 className={`font-bold tracking-tight text-foreground ${isEmbedded ? 'text-xl' : 'text-3xl'}`}>
-                        {t('auth.welcome.back')}
-                    </h2>
-                    <p className="mt-2 text-sm text-muted-foreground">
-                        {t('auth.login.desc')}
-                    </p>
-                </div>
+                        <h2 className="font-bold tracking-tight text-foreground text-3xl">
+                            {t('auth.welcome.back')}
+                        </h2>
+                        <p className="mt-2 text-sm text-muted-foreground">
+                            {t('auth.login.desc')}
+                        </p>
+                    </div>
+                )}
 
-                <form className={`space-y-4 ${isEmbedded ? 'mt-4' : 'mt-8'}`} onSubmit={handleSubmit}>
+                <form className={`space-y-4 ${isEmbedded ? '' : 'mt-8'}`} onSubmit={handleSubmit}>
                     <div className="space-y-4">
                         <div>
                             <label htmlFor="auth-email" className="block text-sm font-medium text-foreground">{t('auth.email')}</label>
@@ -95,7 +102,7 @@ export function AuthPage({ isEmbedded = false }: AuthPageProps) {
                     </div>
 
                     {error && (
-                        <div className="text-sm text-destructive text-center">{error}</div>
+                        <div role="alert" className="text-sm text-red-600 dark:text-red-400 text-center">{error}</div>
                     )}
 
                     <div>
